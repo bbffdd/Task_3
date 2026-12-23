@@ -1,5 +1,6 @@
 import allure
 
+from data import ORDER_CONFIRMATION_TEXT, INGREDIENT_DETAILS_TITLE
 from locators.base_page_locators import BasePageLocators
 from locators.constructor_locators import ConstructorLocators
 from pages.base_page import BasePage
@@ -32,7 +33,7 @@ class ConstructorPage(BasePage):
     def check_ingredient_details_visible(self):
         if not self.check_displayed(BasePageLocators.MODAL_CONTENT):
             return False
-        return "Детали ингредиента" in self.text(BasePageLocators.MODAL_CONTENT)
+        return INGREDIENT_DETAILS_TITLE in self.text(BasePageLocators.MODAL_CONTENT)
 
     @allure.step("Проверить название ингредиента в окне")
     def check_ingredient_details_contain(self, name):
@@ -82,7 +83,7 @@ class ConstructorPage(BasePage):
             if not titles or not titles[0].strip().isdigit():
                 return None
             content = self.texts(BasePageLocators.MODAL_CONTENT)
-            if not content or "Ваш заказ начали готовить" not in content[0]:
+            if not content or ORDER_CONFIRMATION_TEXT not in content[0]:
                 return None
             return int(titles[0].strip())
 
@@ -94,4 +95,4 @@ class ConstructorPage(BasePage):
         if number is None or not self.check_displayed(BasePageLocators.MODAL_CONTENT):
             return False
         content = self.text(BasePageLocators.MODAL_CONTENT)
-        return str(number) in content and "Ваш заказ начали готовить" in content
+        return str(number) in content and ORDER_CONFIRMATION_TEXT in content

@@ -17,7 +17,7 @@ class TestAccount:
         self, account_page, order_history_page, user_session
     ):
         account_page.open()
-        account_page.click_order_history_link()
+        order_history_page.click_order_history_link()
         assert order_history_page.check_order_history_page()
 
     @allure.title("Выход завершает сессию и открывает страницу входа")

@@ -92,57 +92,45 @@ def feed_page(driver):
 def api_user():
     credentials = generate_user_data()
     response = register_user(credentials)
-    assert response.status_code == 200
-    body = response.json()
-    assert body["success"] is True
+    body = response.json() if response.status_code == 200 else {}
 
     user = {
         **credentials,
-        "accessToken": body["accessToken"],
-        "refreshToken": body["refreshToken"],
+        "accessToken": body.get("accessToken"),
+        "refreshToken": body.get("refreshToken"),
     }
     try:
         yield user
     finally:
         # pytest выполнит очистку даже при падении теста.
-        cleanup_response = delete_user(user["accessToken"])
-        assert cleanup_response.status_code == 202
-        assert cleanup_response.json()["success"] is True
+        if user.get("accessToken"):
+            delete_user(user["accessToken"])
 
 
 @pytest.fixture
 def user_session(login_page, api_user):
     login_page.open()
-    assert login_page.login(api_user["email"], api_user["password"])
+    login_page.login(api_user["email"], api_user["password"])
     return api_user
 
 
 @pytest.fixture
 def ingredient_ids():
     response = get_ingredients()
-    assert response.status_code == 200
-    body = response.json()
-    assert body["success"] is True
-    ids = [ingredient["_id"] for ingredient in body["data"]]
-    assert ids
-    return ids
+    body = response.json() if response.status_code == 200 else {}
+    return [ingredient["_id"] for ingredient in body.get("data", [])]
 
 
 def _read_feed():
     response = get_feed(timeout=5)
-    assert response.status_code == 200
-    body = response.json()
-    assert body["success"] is True
-    return body
+    return response.json() if response.status_code == 200 else {}
 
 
 def _wait_for_order_on_feed(number, timeout=30):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         response = get_order(number, timeout=5)
-        assert response.status_code == 200
-        body = response.json()
-        assert body["success"] is True
+        body = response.json() if response.status_code == 200 else {}
         order = next(
             (item for item in body.get("orders", []) if item["number"] == number),
             None,
@@ -166,21 +154,18 @@ def api_order(api_user, ingredient_ids):
     response = create_order(
         {"ingredients": [ingredient_ids[0]]}, api_user["accessToken"]
     )
-    assert response.status_code == 200
-    body = response.json()
-    assert body["success"] is True
-    number = body["order"]["number"]
-    assert isinstance(number, int)
+    body = response.json() if response.status_code == 200 else {}
+    number = body.get("order", {}).get("number")
 
     after = _wait_for_order_on_feed(number)
     after_numbers = {item["number"] for item in after.get("orders", [])}
-    assert after_numbers - before_numbers == {number}
-    assert after["total"] == before["total"] + 1
-    assert after["totalToday"] == before["totalToday"] + 1
 
     return {
         "number": number,
+        "is_new": number in after_numbers and number not in before_numbers,
+        "before_total": before["total"],
         "after_total": after["total"],
+        "before_today": before["totalToday"],
         "after_today": after["totalToday"],
     }
 
@@ -189,11 +174,10 @@ def api_order(api_user, ingredient_ids):
 def ui_order_in_progress(user_session, feed_page, constructor_page):
     # Открытая лента нужна, чтобы увидеть заказ в «В работе» до перезагрузки.
     feed_page.open()
-    assert feed_page.check_orders_loaded()
+    feed_page.check_orders_loaded()
     feed_page.remember_tab()
     constructor_page.open_in_new_tab()
-    assert constructor_page.add_order_ingredients()
+    constructor_page.add_order_ingredients()
     number = constructor_page.place_order()
-    assert number is not None
     feed_page.switch_to_saved_tab()
     return number

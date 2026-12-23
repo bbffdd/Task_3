@@ -15,6 +15,10 @@ class OrderHistoryPage(BasePage):
             OrderHistoryLocators.ORDER_HISTORY_LINK
         )
 
+    @allure.step("Перейти к истории заказов")
+    def click_order_history_link(self):
+        self.click(OrderHistoryLocators.ORDER_HISTORY_LINK)
+
     @allure.step("Проверить наличие заказа в истории")
     def check_order_in_history(self, number):
         def order_is_listed():
