@@ -1,0 +1,5 @@
+BASE_URL = "https://qa-stellarburgers.education-services.ru"
+API_URL = f"{BASE_URL}/api"
+TEST_PASSWORD = "Qwerty123!"
+INGREDIENT_DETAILS_TITLE = "Детали ингредиента"
+ORDER_CONFIRMATION_TEXT = "Ваш заказ начали готовить"
